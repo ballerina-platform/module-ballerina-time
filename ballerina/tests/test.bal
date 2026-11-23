@@ -936,3 +936,26 @@ isolated function dataProviderOutOfIntRangeDates() returns [Date, string][] {
         [{year: 2025, month: 1, day: -4294967295}, "Invalid value for DayOfMonth (valid values 1 - 28/31): -4294967295"]
     ];
 }
+
+@test:Config {
+    groups: ["zone"],
+    dataProvider: dataProviderInvalidCivilForZoneUtcFromCivil
+}
+isolated function testZoneUtcFromCivilWithInvalidCivil(Civil civil, string errorMsg) returns Error? {
+    TimeZone zone = check new ("Asia/Colombo");
+    Utc|Error result = zone.utcFromCivil(civil);
+    if result is Utc {
+        test:assertFail(string `Expected an error for civil ${civil.toString()}`);
+    }
+    test:assertTrue(result is FormatError);
+    test:assertEquals(result.message(), errorMsg);
+}
+
+isolated function dataProviderInvalidCivilForZoneUtcFromCivil() returns [Civil, string][] {
+    return [
+        [{year: 2025, month: 4, day: 25, hour: 1, minute: 0, timeAbbrev: "Asia/Colmbo"}, "Unknown time-zone ID: Asia/Colmbo"],
+        [{year: 2025, month: 2, day: 30, hour: 1, minute: 0, timeAbbrev: "Asia/Colombo"}, "Invalid date 'FEBRUARY 30'"],
+        [{year: 2025, month: 13, day: 1, hour: 1, minute: 0, timeAbbrev: "Asia/Colombo"}, "Invalid value for MonthOfYear (valid values 1 - 12): 13"],
+        [{year: 2025, month: 2, day: 3, hour: 1, minute: 0, timeAbbrev: ""}, "Invalid ID for ZoneOffset, invalid format: "]
+    ];
+}
