@@ -43,6 +43,15 @@ import static io.ballerina.stdlib.time.util.Constants.ANALOG_GIGA;
  */
 public class Utc {
 
+    // The runtime interns this type, and resolving its flags lazily makes isReadOnly() transiently true for other
+    // threads (ballerina-lang#44895), so resolve them once here, under the class initialization lock.
+    private static final TupleType UTC_TUPLE_TYPE = TypeCreator.createTupleType(
+            Arrays.asList(PredefinedTypes.TYPE_INT, PredefinedTypes.TYPE_DECIMAL));
+
+    static {
+        UTC_TUPLE_TYPE.isAnydata();
+    }
+
     private long secondsFromEpoc = 0;
     private BigDecimal lastSecondFraction = new BigDecimal(0);
 
@@ -87,10 +96,7 @@ public class Utc {
     }
 
     public BArray build() {
-
-        TupleType utcTupleType = TypeCreator.createTupleType(
-                Arrays.asList(PredefinedTypes.TYPE_INT, PredefinedTypes.TYPE_DECIMAL));
-        BArray utcTuple = ValueCreator.createTupleValue(utcTupleType);
+        BArray utcTuple = ValueCreator.createTupleValue(UTC_TUPLE_TYPE);
         utcTuple.add(0, secondsFromEpoc);
         utcTuple.add(1, ValueCreator.createDecimalValue(lastSecondFraction));
         utcTuple.freezeDirect();
