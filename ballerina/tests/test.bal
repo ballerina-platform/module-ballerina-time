@@ -1206,3 +1206,17 @@ isolated function testCivilAddDurationWithOverflowingWeeks() returns Error? {
         test:assertEquals(result.message(), "Duration is out of range");
     }
 }
+
+@test:Config {
+    groups: ["duration"]
+}
+isolated function testCivilAddDurationWithWeeksBeyondIntRange() returns Error? {
+    Civil civil = check civilFromString("2025-04-25T10:15:30Z");
+    Duration weeks = {weeks: 613566757};
+    Duration days = {days: 4294967299};
+    Civil result = check civilAddDuration(civil, weeks);
+    test:assertEquals(result, check civilAddDuration(civil, days));
+    test:assertNotEquals(result.year, 2025);
+    TimeZone zone = check new ("Asia/Colombo");
+    test:assertEquals(check zone.civilAddDuration(civil, weeks), check zone.civilAddDuration(civil, days));
+}
