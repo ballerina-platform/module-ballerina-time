@@ -1170,3 +1170,53 @@ isolated function dataProviderSecondsRoundedToNanos() returns [Civil, string][] 
         [{year: 2025, month: 1, day: 1, hour: 0, minute: 0, second: 10.9999999996, timeAbbrev: "Asia/Colombo"}, "2025-01-01T00:00:11+05:30[Asia/Colombo]"]
     ];
 }
+
+@test:Config {
+    groups: ["duration"],
+    dataProvider: dataProviderDurationsWithWeeks
+}
+isolated function testCivilAddDurationWithWeeks(Duration duration, string expected) returns Error? {
+    Civil civil = check civilFromString("2025-04-25T10:15:30Z");
+    test:assertEquals(check civilToString(check civilAddDuration(civil, duration)), expected);
+    TimeZone zone = check new ("Asia/Colombo");
+    Civil zoneResult = check zone.civilAddDuration(civil, duration);
+    test:assertEquals(utcToString(check zone.utcFromCivil(zoneResult)), expected);
+}
+
+isolated function dataProviderDurationsWithWeeks() returns [Duration, string][] {
+    return [
+        [{weeks: 2}, "2025-05-09T10:15:30Z"],
+        [{weeks: 1, days: 1}, "2025-05-03T10:15:30Z"],
+        [{weeks: -1}, "2025-04-18T10:15:30Z"]
+    ];
+}
+
+@test:Config {
+    groups: ["duration"]
+}
+isolated function testCivilAddDurationWithOverflowingWeeks() returns Error? {
+    Civil civil = check civilFromString("2025-04-25T10:15:30Z");
+    TimeZone zone = check new ("Asia/Colombo");
+    (Civil|Error)[] results = [civilAddDuration(civil, {weeks: int:MAX_VALUE}),
+        zone.civilAddDuration(civil, {weeks: int:MAX_VALUE})];
+    foreach Civil|Error result in results {
+        if result is Civil {
+            test:assertFail(string `Expected an error, found ${result.toString()}`);
+        }
+        test:assertEquals(result.message(), "Duration is out of range");
+    }
+}
+
+@test:Config {
+    groups: ["duration"]
+}
+isolated function testCivilAddDurationWithWeeksBeyondIntRange() returns Error? {
+    Civil civil = check civilFromString("2025-04-25T10:15:30Z");
+    Duration weeks = {weeks: 613566757};
+    Duration days = {days: 4294967299};
+    Civil result = check civilAddDuration(civil, weeks);
+    test:assertEquals(result, check civilAddDuration(civil, days));
+    test:assertNotEquals(result.year, 2025);
+    TimeZone zone = check new ("Asia/Colombo");
+    test:assertEquals(check zone.civilAddDuration(civil, weeks), check zone.civilAddDuration(civil, days));
+}
