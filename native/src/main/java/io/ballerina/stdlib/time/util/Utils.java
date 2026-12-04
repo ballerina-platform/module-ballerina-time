@@ -29,6 +29,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.DateTimeException;
 import java.time.Duration;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
@@ -121,21 +122,13 @@ public class Utils {
                                                                   boolean laterOffsetAtOverlap) {
 
         ZoneId zoneId;
-        BigDecimal roundedSecond = second.decimalValue().setScale(9, RoundingMode.HALF_UP);
-        BigDecimal wholeSecond = roundedSecond.setScale(0, RoundingMode.FLOOR);
-        int intNanoSecond = roundedSecond.subtract(wholeSecond).multiply(Constants.ANALOG_GIGA).intValueExact();
         if (Constants.HeaderZoneHandling.PREFER_ZONE_OFFSET.toString().equals(zoneHandling)) {
-            BigDecimal wholeZoneSecond = zoneSecond.decimalValue().setScale(0, RoundingMode.HALF_UP);
-            zoneId = ZoneId.of(ZoneOffset.ofHoursMinutesSeconds(toZoneOffsetField(zoneHour, "hours"),
-                    toZoneOffsetField(zoneMinute, "minutes"), toZoneOffsetField(wholeZoneSecond, "seconds"))
-                    .toString());
+            zoneId = ZoneId.of(createZoneOffset(zoneHour, zoneMinute, zoneSecond).toString());
         } else {
             zoneId = ZoneId.of(zoneAbbr.getValue());
         }
-        ZonedDateTime zonedDateTime = ZonedDateTime.of(ChronoField.YEAR.checkValidIntValue(year),
-                ChronoField.MONTH_OF_YEAR.checkValidIntValue(month), ChronoField.DAY_OF_MONTH.checkValidIntValue(day),
-                ChronoField.HOUR_OF_DAY.checkValidIntValue(hour), ChronoField.MINUTE_OF_HOUR.checkValidIntValue(minute),
-                toCivilField(ChronoField.SECOND_OF_MINUTE, wholeSecond), intNanoSecond, zoneId);
+        ZonedDateTime zonedDateTime = ZonedDateTime.of(
+                createLocalDateTimeFromCivilValues(year, month, day, hour, minute, second), zoneId);
         if (hasZoneOffset) {
             // When a region zone has two valid offsets, an explicit matching offset picks the occurrence.
             ZoneOffset zoneOffset = toZoneOffsetOrNull(zoneHour, zoneMinute, zoneSecond);
@@ -150,12 +143,29 @@ public class Utils {
     // An offset that is not a valid ZoneOffset cannot match, so the abbreviation-based resolution applies.
     private static ZoneOffset toZoneOffsetOrNull(long zoneHour, long zoneMinute, BDecimal zoneSecond) {
         try {
-            return ZoneOffset.ofHoursMinutesSeconds(toZoneOffsetField(zoneHour, "hours"),
-                    toZoneOffsetField(zoneMinute, "minutes"),
-                    toZoneOffsetField(zoneSecond.decimalValue().setScale(0, RoundingMode.HALF_UP), "seconds"));
+            return createZoneOffset(zoneHour, zoneMinute, zoneSecond);
         } catch (DateTimeException e) {
             return null;
         }
+    }
+
+    public static LocalDateTime createLocalDateTimeFromCivilValues(long year, long month, long day, long hour,
+                                                                   long minute, BDecimal second) {
+
+        BigDecimal roundedSecond = second.decimalValue().setScale(9, RoundingMode.HALF_UP);
+        BigDecimal wholeSecond = roundedSecond.setScale(0, RoundingMode.FLOOR);
+        int nanoSecond = roundedSecond.subtract(wholeSecond).multiply(Constants.ANALOG_GIGA).intValueExact();
+        return LocalDateTime.of(ChronoField.YEAR.checkValidIntValue(year),
+                ChronoField.MONTH_OF_YEAR.checkValidIntValue(month), ChronoField.DAY_OF_MONTH.checkValidIntValue(day),
+                ChronoField.HOUR_OF_DAY.checkValidIntValue(hour), ChronoField.MINUTE_OF_HOUR.checkValidIntValue(minute),
+                toCivilField(ChronoField.SECOND_OF_MINUTE, wholeSecond), nanoSecond);
+    }
+
+    public static ZoneOffset createZoneOffset(long hours, long minutes, BDecimal seconds) {
+
+        return ZoneOffset.ofHoursMinutesSeconds(toZoneOffsetField(hours, "hours"),
+                toZoneOffsetField(minutes, "minutes"),
+                toZoneOffsetField(seconds.decimalValue().setScale(0, RoundingMode.HALF_UP), "seconds"));
     }
 
     private static int toCivilField(ChronoField field, BigDecimal value) {

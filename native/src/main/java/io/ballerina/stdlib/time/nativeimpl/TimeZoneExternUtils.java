@@ -26,6 +26,8 @@ import io.ballerina.stdlib.time.util.Errors;
 import io.ballerina.stdlib.time.util.Utils;
 
 import java.time.DateTimeException;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.time.zone.ZoneRulesException;
 
@@ -85,6 +87,22 @@ public class TimeZoneExternUtils {
                     second, zoneHour, zoneMinute, zoneSecond, zoneAbbr, zoneHandling.getValue(), hasZoneOffset,
                     laterOffsetAtOverlap);
             return zone.utcFromCivil(new Civil(zonedDateTime)).build();
+        } catch (DateTimeException e) {
+            return Utils.createError(Errors.FormatError, e.getMessage());
+        }
+    }
+
+    public static Object externTimeZoneUtcFromLocalCivil(BObject timeZoneObj, long year, long month, long day,
+                                                         long hour, long minute, BDecimal second, long zoneHour,
+                                                         long zoneMinute, BDecimal zoneSecond,
+                                                         boolean hasZoneOffset, boolean laterOffsetAtOverlap) {
+
+        try {
+            Zone zone = (Zone) timeZoneObj.getNativeData(ZONE_ID_ENTRY);
+            LocalDateTime localDateTime = Utils.createLocalDateTimeFromCivilValues(year, month, day, hour, minute,
+                    second);
+            ZoneOffset utcOffset = hasZoneOffset ? Utils.createZoneOffset(zoneHour, zoneMinute, zoneSecond) : null;
+            return zone.utcFromLocalDateTime(localDateTime, utcOffset, laterOffsetAtOverlap).build();
         } catch (DateTimeException e) {
             return Utils.createError(Errors.FormatError, e.getMessage());
         }
