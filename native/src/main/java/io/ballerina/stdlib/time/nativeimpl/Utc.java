@@ -23,7 +23,10 @@ import io.ballerina.runtime.api.creators.ValueCreator;
 import io.ballerina.runtime.api.types.PredefinedTypes;
 import io.ballerina.runtime.api.types.TupleType;
 import io.ballerina.runtime.api.values.BArray;
+import io.ballerina.runtime.api.values.BError;
 import io.ballerina.stdlib.time.util.Constants;
+import io.ballerina.stdlib.time.util.Errors;
+import io.ballerina.stdlib.time.util.Utils;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -44,6 +47,10 @@ import static io.ballerina.stdlib.time.util.Constants.ANALOG_GIGA;
  * @since 2.0.2
  */
 public class Utc {
+
+    public static final String INSTANT_YEARS = "from year -1000000000 to year 1000000000";
+    public static final String DATE_TIME_YEARS = "from year -999999999 to year 999999999";
+    public static final String EMAIL_YEARS = "from year 0 to year 9999";
 
     private static final BigInteger BIG_INTEGER_GIGA = ANALOG_GIGA.toBigInteger();
 
@@ -142,4 +149,29 @@ public class Utc {
         return Instant.ofEpochSecond(secondsFromEpoc, lastSecondFraction.intValue()).atZone(ZoneId.of("Z"));
     }
 
+    /**
+     * Converts a Ballerina {@code time:Utc} to an Instant, panicking with a {@code time:Error} that states
+     * {@code supportedYears} when the value cannot be represented.
+     */
+    public static Instant toInstant(BArray utc, String supportedYears) {
+        try {
+            return new Utc(utc).generateInstant();
+        } catch (DateTimeException e) {
+            throw createUtcOutOfRangeError(utc, supportedYears);
+        }
+    }
+
+    public static ZonedDateTime toZonedDateTime(BArray utc, ZoneId zoneId, String supportedYears) {
+        Instant instant = toInstant(utc, supportedYears);
+        try {
+            return instant.atZone(zoneId);
+        } catch (DateTimeException e) {
+            throw createUtcOutOfRangeError(utc, supportedYears);
+        }
+    }
+
+    public static BError createUtcOutOfRangeError(BArray utc, String supportedYears) {
+        return Utils.createError(Errors.FormatError, "UTC value [" + utc.getInt(0) + ", " + utc.getValues()[1] +
+                "] is outside the supported range, " + supportedYears);
+    }
 }

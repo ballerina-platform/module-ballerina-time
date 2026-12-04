@@ -94,7 +94,7 @@ public class TimeZoneExternUtils {
         try {
             return zone.utcToCivil(new Utc(utc)).build();
         } catch (DateTimeException e) {
-            throw Utils.createUtcOutOfRangeError(utc, Utils.DATE_TIME_YEARS);
+            throw Utc.createUtcOutOfRangeError(utc, Utc.DATE_TIME_YEARS);
         }
     }
 
