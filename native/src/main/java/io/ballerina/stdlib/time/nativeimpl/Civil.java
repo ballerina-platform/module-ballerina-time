@@ -56,8 +56,7 @@ public class Civil {
     public Civil(String zonedDateTimeString, Constants.CivilInputStringTypes inputStringTypes) {
 
         if (Constants.CivilInputStringTypes.EMAIL_STRING.toString().equals(inputStringTypes.toString())) {
-            DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern(Constants.EMAIL_DATE_TIME_FORMAT);
-            this.zonedDateTime = ZonedDateTime.parse(zonedDateTimeString, dateTimeFormatter);
+            this.zonedDateTime = EmailDateTimeParser.parse(zonedDateTimeString);
             this.isSecondExists = true;
         } else {
             this.zonedDateTime = ZonedDateTime.parse(zonedDateTimeString);

@@ -37,6 +37,7 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoField;
+import java.util.Locale;
 
 /**
  * Extern methods used in Ballerina Time library.
@@ -188,10 +189,10 @@ public class ExternMethods {
                     minute, second, zoneHour, zoneMinute, zoneSecond, zoneAbbr, zoneHandling.getValue());
             if (Constants.HeaderZoneHandling.PREFER_ZONE_OFFSET.toString().equals(zoneHandling.getValue())) {
                 return StringUtils.fromString(dateTime.format(DateTimeFormatter.ofPattern(
-                        Constants.EMAIL_DATE_TIME_FORMAT_WITHOUT_COMMENT)));
+                        Constants.EMAIL_DATE_TIME_FORMAT_WITHOUT_COMMENT, Locale.ENGLISH)));
             }
             return StringUtils.fromString(dateTime.format(DateTimeFormatter.ofPattern(
-                    Constants.EMAIL_DATE_TIME_FORMAT)));
+                    Constants.EMAIL_DATE_TIME_FORMAT, Locale.ENGLISH)));
         } catch (DateTimeException e) {
             return Utils.createError(Errors.FormatError, e.getMessage());
         }
