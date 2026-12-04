@@ -43,8 +43,9 @@ import static io.ballerina.stdlib.time.util.Constants.ANALOG_GIGA;
  */
 public class Utc {
 
-    // The runtime interns this type and lazily resolves its flags and immutable type without safe publication
-    // (ballerina-lang#44895), so resolve both once here, under the class initialization lock.
+    // TODO: remove this workaround once ballerina-lang#44895 is fixed. The runtime interns this type and lazily
+    //  resolves its flags and immutable type without safe publication, so resolve both here, under the class
+    //  initialization lock.
     private static final TupleType UTC_TUPLE_TYPE = TypeCreator.createTupleType(
             Arrays.asList(PredefinedTypes.TYPE_INT, PredefinedTypes.TYPE_DECIMAL));
 
