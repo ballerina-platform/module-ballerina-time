@@ -35,7 +35,7 @@ import java.util.regex.Pattern;
  * text. Dates are resolved strictly, so an invalid date such as 30 Feb is rejected rather than adjusted. Comments
  * may appear between tokens, but may not contain nested parentheses or quoted pairs.
  *
- * @since 2.8.5
+ * @since 2.9.0
  */
 final class EmailDateTimeParser {
 
