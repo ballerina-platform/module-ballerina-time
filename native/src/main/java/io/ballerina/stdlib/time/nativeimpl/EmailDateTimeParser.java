@@ -21,6 +21,7 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
 import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -30,8 +31,9 @@ import java.util.regex.Pattern;
  * Parses RFC 5322 date-times, including the obsolete forms of RFC 5322 section 4.3.
  *
  * <p>The input is tokenised and rewritten into the canonical form
- * {@code [EEE, ]d MMM yyyy HH:mm[:ss] +HHMM[ (zone)]} before it is parsed, so a parse error quotes the canonical
- * text. A trailing comment may not contain nested parentheses or quoted pairs.
+ * {@code [EEE, ]d MMM uuuu HH:mm[:ss] +HHMM[ (zone)]} before it is parsed, so a parse error quotes the canonical
+ * text. Dates are resolved strictly, so an invalid date such as 30 Feb is rejected rather than adjusted. Comments
+ * may appear between tokens, but may not contain nested parentheses or quoted pairs.
  *
  * @since 2.8.5
  */
@@ -40,14 +42,18 @@ final class EmailDateTimeParser {
     private static final DateTimeFormatter CANONICAL_FORMATTER = new DateTimeFormatterBuilder()
             .parseCaseInsensitive()
             .optionalStart().appendPattern("EEE, ").optionalEnd()
-            .appendPattern("d MMM yyyy HH:mm")
+            .appendPattern("d MMM uuuu HH:mm")
             .optionalStart().appendPattern(":ss").optionalEnd()
             .appendPattern(" Z[ ][(z)]")
-            .toFormatter(Locale.ENGLISH);
+            .toFormatter(Locale.ENGLISH)
+            .withResolverStyle(ResolverStyle.STRICT);
+    // CFWS: folding whitespace or a comment, allowed between tokens by RFC 5322 section 4.3.
+    private static final String CFWS = "(?:\\s|\\([^()]*+\\))";
     // Possessive quantifiers keep matching linear in the input length.
     private static final Pattern DATE_TIME = Pattern.compile(
-            "\\s*+(?:([A-Za-z]{3})\\s*+,\\s*+)?(\\d{1,2})\\s++([A-Za-z]{3})\\s++(\\d{2,4})\\s++" +
-                    "(\\d{2}:\\d{2}(?::\\d{2})?)\\s++([+-]\\d{4}|[A-Za-z]{1,3})(?:\\s*+\\(([^()]*+)\\))?\\s*+");
+            CFWS + "*+(?:([A-Za-z]{3})" + CFWS + "*+," + CFWS + "*+)?(\\d{1,2})" + CFWS + "++([A-Za-z]{3})" + CFWS +
+                    "++(\\d{2,4})" + CFWS + "++(\\d{2})" + CFWS + "*+:" + CFWS + "*+(\\d{2})(?:" + CFWS + "*+:" + CFWS +
+                    "*+(\\d{2}))?" + CFWS + "++([+-]\\d{4}|[A-Za-z]{1,3})(?:\\s*+\\(([^()]*+)\\))?\\s*+");
     // Military zones other than Z are also read as -0000, as RFC 5322 section 4.3 recommends.
     private static final Pattern MILITARY_ZONE = Pattern.compile("[A-IK-Z]");
     private static final Map<String, String> OBSOLETE_ZONE_OFFSETS = Map.of(
@@ -66,7 +72,7 @@ final class EmailDateTimeParser {
         try {
             return ZonedDateTime.parse(toCanonical(matcher, true), CANONICAL_FORMATTER);
         } catch (DateTimeParseException e) {
-            if (matcher.group(7) == null) {
+            if (matcher.group(9) == null) {
                 throw e;
             }
         }
@@ -81,10 +87,14 @@ final class EmailDateTimeParser {
             canonical.append(matcher.group(1)).append(", ");
         }
         canonical.append(matcher.group(2)).append(' ').append(matcher.group(3)).append(' ')
-                .append(expandYear(matcher.group(4))).append(' ').append(matcher.group(5)).append(' ')
-                .append(toOffset(matcher.group(6)));
-        if (includeComment && matcher.group(7) != null) {
-            canonical.append(" (").append(matcher.group(7).strip()).append(')');
+                .append(expandYear(matcher.group(4))).append(' ').append(matcher.group(5)).append(':')
+                .append(matcher.group(6));
+        if (matcher.group(7) != null) {
+            canonical.append(':').append(matcher.group(7));
+        }
+        canonical.append(' ').append(toOffset(matcher.group(8)));
+        if (includeComment && matcher.group(9) != null) {
+            canonical.append(" (").append(matcher.group(9).strip()).append(')');
         }
         return canonical.toString();
     }

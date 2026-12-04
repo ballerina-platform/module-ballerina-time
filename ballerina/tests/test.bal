@@ -1334,7 +1334,9 @@ isolated function dataProviderInvalidRfc5322DateTimes() returns [string, string,
         ["Tue, 3 Dec 2007 10:15:30 GMT", "Tue, 3 Dec 2007 10:15:30 +0000", ()],
         ["Tue, 3 Dec 2007 10:15:30 GMT (some long comment exceeding sixty-four characters)", "Tue, 3 Dec 2007 10:15:30 +0000", ()],
         ["Wed, 10 2021 19:51:55 -0800 (PST)", "Wed, 10 2021 19:51:55 -0800 (PST)", 8],
-        ["Mon, 3 Dec 2007 10:15:30 +0000 (a (nested) comment)", "Mon, 3 Dec 2007 10:15:30 +0000 (a (nested) comment)", ()]
+        ["Mon, 3 Dec 2007 10:15:30 +0000 (a (nested) comment)", "Mon, 3 Dec 2007 10:15:30 +0000 (a (nested) comment)", ()],
+        ["29 Feb 2025 10:15:30 +0000", "29 Feb 2025 10:15:30 +0000", ()],
+        ["Fri, 30 Feb 2025 10:15:30 GMT", "Fri, 30 Feb 2025 10:15:30 +0000", ()]
     ];
 }
 
@@ -1365,17 +1367,24 @@ isolated function dataProviderRfc5322FoldingAndObsoleteForms() returns [string, 
         ["Mon, 3 Dec 2007 10:15:30 UT (foo)", "2007-12-03T10:15:30Z"],
         ["Mon, 3 Dec 07 10:15:30 +0000", "2007-12-03T10:15:30Z"],
         ["Fri, 3 Dec 99 10:15:30 +0000", "1999-12-03T10:15:30Z"],
-        ["3 Dec 107 10:15:30 +0000", "2007-12-03T10:15:30Z"]
+        ["3 Dec 107 10:15:30 +0000", "2007-12-03T10:15:30Z"],
+        ["Mon, 3 (relay) Dec 2007 10:15:30 GMT", "2007-12-03T10:15:30Z"],
+        ["Mon, 3 Dec 2007 10 : 15 : 30 GMT", "2007-12-03T10:15:30Z"],
+        ["(sent) Mon (day) , 3 Dec 2007 10:15 (local) +0000", "2007-12-03T10:15:00Z"],
+        ["Thu, 29 Feb 2024 10:15:30 +0000", "2024-02-29T10:15:30Z"]
     ];
 }
 
 @test:Config {}
 isolated function testCivilFromEmailStringRejectsLongCraftedInputQuickly() {
     string padding = " ";
+    string comments = "( )";
     foreach int i in 0 ..< 17 {
         padding = padding + padding;
+        comments = comments + comments;
     }
-    foreach string crafted in ["1:00 A" + padding + "x", "Mon, 3 Dec 2007 10:15:30 A" + padding + "x"] {
+    foreach string crafted in ["1:00 A" + padding + "x", "Mon, 3 Dec 2007 10:15:30 A" + padding + "x",
+            "Mon, 3" + comments + "Dec 2007 10" + comments + ":" + comments + "x"] {
         decimal startTime = monotonicNow();
         test:assertTrue(civilFromEmailString(crafted) is Error);
         test:assertTrue(monotonicNow() - startTime < 5d, "Parsing a crafted input took too long");
