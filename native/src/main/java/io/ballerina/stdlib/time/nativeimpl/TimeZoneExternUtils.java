@@ -75,13 +75,15 @@ public class TimeZoneExternUtils {
     }
 
     public static Object externTimeZoneUtcFromCivil(BObject timeZoneObj, long year, long month, long day, long hour,
-                                                    long minute, BDecimal second, BString zoneAbbr,
-                                                    BString zoneHandling) {
+                                                    long minute, BDecimal second, long zoneHour, long zoneMinute,
+                                                    BDecimal zoneSecond, BString zoneAbbr, BString zoneHandling,
+                                                    boolean hasZoneOffset, boolean laterOffsetAtOverlap) {
 
         try {
             Zone zone = (Zone) timeZoneObj.getNativeData(ZONE_ID_ENTRY);
             ZonedDateTime zonedDateTime = Utils.createZoneDateTimeFromCivilValues(year, month, day, hour, minute,
-                    second, 0, 0, BDecimal.valueOf(0), zoneAbbr, zoneHandling.getValue());
+                    second, zoneHour, zoneMinute, zoneSecond, zoneAbbr, zoneHandling.getValue(), hasZoneOffset,
+                    laterOffsetAtOverlap);
             return zone.utcFromCivil(new Civil(zonedDateTime)).build();
         } catch (DateTimeException e) {
             return Utils.createError(Errors.FormatError, e.getMessage());
@@ -103,11 +105,13 @@ public class TimeZoneExternUtils {
                                                         long zoneHour, long zoneMinute, BDecimal zoneSecond,
                                                         BString zoneAbbrev, BString zoneHandling, long duYears,
                                                         long duMonths, long duDays, long duHours, long duMinutes,
-                                                        BDecimal duSeconds) {
+                                                        BDecimal duSeconds, boolean hasZoneOffset,
+                                                        boolean laterOffsetAtOverlap) {
         try {
             Zone zone = (Zone) timeZoneObj.getNativeData(ZONE_ID_ENTRY);
             ZonedDateTime zonedDateTime = Utils.createZoneDateTimeFromCivilValues(year, month, day, hour, minute,
-                    second, zoneHour, zoneMinute, zoneSecond, zoneAbbrev, zoneHandling.getValue());
+                    second, zoneHour, zoneMinute, zoneSecond, zoneAbbrev, zoneHandling.getValue(), hasZoneOffset,
+                    laterOffsetAtOverlap);
             CustomDuration customDuration = new CustomDuration(duYears, duMonths, duDays, duHours, duMinutes,
                     duSeconds);
             return zone.civilAddDuration(new Civil(zonedDateTime), customDuration);
