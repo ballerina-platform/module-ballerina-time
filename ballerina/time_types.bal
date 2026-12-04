@@ -220,13 +220,14 @@ public type Zone readonly & object {
     # Converts a given civil record to a UTC timestamp.
     # If `civil.timeAbbrev` is present, the civil value is interpreted in the zone it names.
     # Otherwise, it is interpreted in this time zone. When the local time occurs twice at the end of daylight
-    # saving time, `civil.utcOffset` selects the occurrence, or `civil.which` if there is no offset (the earlier
-    # occurrence by default). A local time skipped at the start of daylight saving time is moved forward by the
-    # length of the gap.
+    # saving time, a valid `civil.utcOffset` selects the occurrence, or `civil.which` if there is no such offset (the
+    # earlier occurrence by default). A local time skipped at the start of daylight saving time is moved forward by
+    # the length of the gap.
     #
     # + civil - The civil record to be converted
-    # + return - The corresponding UTC value, or an error if the civil value is invalid or `civil.utcOffset` is not
-    # a valid offset for the local time in this time zone
+    # + return - The corresponding UTC value, or an error if the civil value is invalid. Without `civil.timeAbbrev`,
+    # it is also an error if `civil.utcOffset` is not a valid offset for the local time in this time zone; with
+    # `civil.timeAbbrev`, such an offset is ignored
     public isolated function utcFromCivil(Civil civil) returns Utc|Error;
 
     # Converts a given UTC timestamp to a civil record based on the time zone value.
@@ -274,13 +275,14 @@ public readonly class TimeZone {
     # Converts a given civil record to a UTC timestamp.
     # If `civil.timeAbbrev` is present, the civil value is interpreted in the zone it names.
     # Otherwise, it is interpreted in this time zone. When the local time occurs twice at the end of daylight
-    # saving time, `civil.utcOffset` selects the occurrence, or `civil.which` if there is no offset (the earlier
-    # occurrence by default). A local time skipped at the start of daylight saving time is moved forward by the
-    # length of the gap.
+    # saving time, a valid `civil.utcOffset` selects the occurrence, or `civil.which` if there is no such offset (the
+    # earlier occurrence by default). A local time skipped at the start of daylight saving time is moved forward by
+    # the length of the gap.
     #
     # + civil - The civil record to be converted
-    # + return - The corresponding UTC value, or an error if the civil value is invalid or `civil.utcOffset` is not
-    # a valid offset for the local time in this time zone
+    # + return - The corresponding UTC value, or an error if the civil value is invalid. Without `civil.timeAbbrev`,
+    # it is also an error if `civil.utcOffset` is not a valid offset for the local time in this time zone; with
+    # `civil.timeAbbrev`, such an offset is ignored
     public isolated function utcFromCivil(Civil civil) returns Utc|Error {
         string? timeAbbrev = civil?.timeAbbrev;
         decimal? civilTimeSecField = civil?.second;
