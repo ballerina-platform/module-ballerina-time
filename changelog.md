@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [[#9873] Civil values whose local time falls in a DST fall-back overlap now carry `which` (0 for the earlier, 1 for the later occurrence); outside an overlap the record is unchanged](https://github.com/ballerina-platform/ballerina-library/issues/9873)
 - [[#9873] When a civil value has both a region `timeAbbrev` and a `utcOffset` that is valid for its local time, the offset selects the occurrence in a DST overlap (`which` is used only without such an offset)](https://github.com/ballerina-platform/ballerina-library/issues/9873)
 - [[#9875] `time:civilFromString` now always returns `utcOffset`, including `{hours: 0, minutes: 0}` for a `Z` timestamp with or without seconds or a fraction (previously omitted for `...T10:15Z` and `...T10:15:30.52Z`)](https://github.com/ballerina-platform/ballerina-library/issues/9875)
+- [[#9876] `time:civilFromEmailString` now returns a `time:FormatError` for impossible dates such as `Fri, 30 Feb 2025 10:15:30 GMT`, which were previously adjusted to the last day of the month](https://github.com/ballerina-platform/ballerina-library/issues/9876)
 
 ### Fixed
 
