@@ -1314,27 +1314,35 @@ isolated function testCivilFromEmailStringRoundTripsUtcToEmailString() returns E
 @test:Config {
     dataProvider: dataProviderInvalidRfc5322DateTimes
 }
-isolated function testCivilFromEmailStringWithInvalidRfc5322Forms(string dateTimeString, int? errorIndex) {
+isolated function testCivilFromEmailStringWithInvalidRfc5322Forms(string dateTimeString, string parsedText,
+        int? errorIndex) {
     Civil|Error result = civilFromEmailString(dateTimeString);
     if result is Civil {
         test:assertFail(string `Expected an error for '${dateTimeString}'`);
     }
-    string quoted = dateTimeString.length() > 64 ? dateTimeString.substring(0, 64) + "..." : dateTimeString;
-    test:assertTrue(result.message().startsWith(string `Text '${quoted}' could not be parsed`), result.message());
+    test:assertTrue(result.message().startsWith(string `Text '${parsedText}' could not be parsed`), result.message());
     if errorIndex is int {
         test:assertTrue(result.message().endsWith(string ` index ${errorIndex}`), result.message());
     }
 }
 
-isolated function dataProviderInvalidRfc5322DateTimes() returns [string, int?][] {
+isolated function dataProviderInvalidRfc5322DateTimes() returns [string, string, int?][] {
     return [
-        ["Mon, 3 Dec 2007 10:15:30 J", 25],
-        ["Mon, 3 Dez 2007 10:15:30 GMT", 7],
-        ["Mon,  3 Dez 2007 10:15:30 GMT", 8],
-        ["Tue, 3 Dec 2007 10:15:30 GMT", ()],
-        ["Tue, 3 Dec 2007 10:15:30 GMT (some long comment exceeding sixty-four characters)", ()],
-        ["Wed, 10 2021 19:51:55 -0800 (PST)", 8]
+        ["Mon, 3 Dec 2007 10:15:30 J", "Mon, 3 Dec 2007 10:15:30 J", 25],
+        ["Mon, 3 Dez 2007 10:15:30 GMT", "Mon, 3 Dez 2007 10:15:30 +0000", 7],
+        ["Mon,  3 Dez 07 10:15:30 GMT", "Mon, 3 Dez 2007 10:15:30 +0000", 7],
+        ["Tue, 3 Dec 2007 10:15:30 GMT", "Tue, 3 Dec 2007 10:15:30 +0000", ()],
+        ["Tue, 3 Dec 2007 10:15:30 GMT (some long comment exceeding sixty-four characters)", "Tue, 3 Dec 2007 10:15:30 +0000", ()],
+        ["Wed, 10 2021 19:51:55 -0800 (PST)", "Wed, 10 2021 19:51:55 -0800 (PST)", 8],
+        ["Mon, 3 Dec 2007 10:15:30 +0000 (a (nested) comment)", "Mon, 3 Dec 2007 10:15:30 +0000 (a (nested) comment)", ()]
     ];
+}
+
+@test:Config {}
+isolated function testCivilFromEmailStringWithConflictingZoneComment() returns Error? {
+    Civil civil = check civilFromEmailString("Mon, 3 Dec 2007 10:15:30 +0000 (PST)");
+    test:assertEquals(utcToString(check utcFromCivil(civil)), "2007-12-03T10:15:30Z");
+    test:assertEquals(civil.timeAbbrev, "America/Los_Angeles");
 }
 
 @test:Config {

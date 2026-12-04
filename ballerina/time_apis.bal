@@ -219,6 +219,9 @@ public isolated function utcToEmailString(Utc utc, UtcZoneHandling zh = "0") ret
 # ```ballerina
 # time:Civil|time:Error emailDateTime = time:civilFromEmailString("Wed, 10 Mar 2021 19:51:55 -0820");
 # ```
+# The obsolete forms of RFC 5322 section 4.3 are accepted. The numeric or named zone sets the instant. A trailing
+# comment that names a zone sets `timeAbbrev`; any other comment is ignored. Comments with nested parentheses or
+# quoted pairs are not supported.
 # + dateTimeString - The RFC 5322 formatted string to be converted (e.g., `Wed, 10 Mar 2021 19:51:55 -0800 (PST)`)
 # + return - The corresponding `time:Civil` value or a `time:Error` if the given string is incorrectly formatted.
 public isolated function civilFromEmailString(string dateTimeString) returns Civil|Error {
