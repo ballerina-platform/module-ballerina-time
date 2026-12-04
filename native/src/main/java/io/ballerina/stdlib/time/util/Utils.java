@@ -109,6 +109,17 @@ public class Utils {
                                                                   long zoneMinute, BDecimal zoneSecond,
                                                                   BString zoneAbbr, String zoneHandling) {
 
+        return createZoneDateTimeFromCivilValues(year, month, day, hour, minute, second, zoneHour, zoneMinute,
+                zoneSecond, zoneAbbr, zoneHandling, false, false);
+    }
+
+    public static ZonedDateTime createZoneDateTimeFromCivilValues(long year, long month, long day, long hour,
+                                                                  long minute, BDecimal second, long zoneHour,
+                                                                  long zoneMinute, BDecimal zoneSecond,
+                                                                  BString zoneAbbr, String zoneHandling,
+                                                                  boolean hasZoneOffset,
+                                                                  boolean laterOffsetAtOverlap) {
+
         ZoneId zoneId;
         BigDecimal roundedSecond = second.decimalValue().setScale(9, RoundingMode.HALF_UP);
         BigDecimal wholeSecond = roundedSecond.setScale(0, RoundingMode.FLOOR);
@@ -121,10 +132,30 @@ public class Utils {
         } else {
             zoneId = ZoneId.of(zoneAbbr.getValue());
         }
-        return ZonedDateTime.of(ChronoField.YEAR.checkValidIntValue(year),
+        ZonedDateTime zonedDateTime = ZonedDateTime.of(ChronoField.YEAR.checkValidIntValue(year),
                 ChronoField.MONTH_OF_YEAR.checkValidIntValue(month), ChronoField.DAY_OF_MONTH.checkValidIntValue(day),
                 ChronoField.HOUR_OF_DAY.checkValidIntValue(hour), ChronoField.MINUTE_OF_HOUR.checkValidIntValue(minute),
                 toCivilField(ChronoField.SECOND_OF_MINUTE, wholeSecond), intNanoSecond, zoneId);
+        if (hasZoneOffset) {
+            // When a region zone has two valid offsets, an explicit matching offset picks the occurrence.
+            ZoneOffset zoneOffset = toZoneOffsetOrNull(zoneHour, zoneMinute, zoneSecond);
+            ZonedDateTime withZoneOffset = ZonedDateTime.ofLocal(zonedDateTime.toLocalDateTime(), zoneId, zoneOffset);
+            if (withZoneOffset.getOffset().equals(zoneOffset)) {
+                return withZoneOffset;
+            }
+        }
+        return laterOffsetAtOverlap ? zonedDateTime.withLaterOffsetAtOverlap() : zonedDateTime;
+    }
+
+    // An offset that is not a valid ZoneOffset cannot match, so the abbreviation-based resolution applies.
+    private static ZoneOffset toZoneOffsetOrNull(long zoneHour, long zoneMinute, BDecimal zoneSecond) {
+        try {
+            return ZoneOffset.ofHoursMinutesSeconds(toZoneOffsetField(zoneHour, "hours"),
+                    toZoneOffsetField(zoneMinute, "minutes"),
+                    toZoneOffsetField(zoneSecond.decimalValue().setScale(0, RoundingMode.HALF_UP), "seconds"));
+        } catch (DateTimeException e) {
+            return null;
+        }
     }
 
     private static int toCivilField(ChronoField field, BigDecimal value) {
