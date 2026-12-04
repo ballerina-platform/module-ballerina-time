@@ -4,6 +4,29 @@ This file contains all the notable changes done to the Ballerina time package th
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- [[#9872] For out-of-range `time:Utc` values, APIs that cannot return an error (e.g. `time:utcToString`, `time:utcToCivil`, `time:utcToEmailString`) now panic with a `time:FormatError` naming the supported range instead of a raw `DateTimeException`](https://github.com/ballerina-platform/ballerina-library/issues/9872)
+- [[#9873] Civil values whose local time falls in a DST fall-back overlap now carry `which` (0 for the earlier, 1 for the later occurrence); outside an overlap the record is unchanged](https://github.com/ballerina-platform/ballerina-library/issues/9873)
+- [[#9873] When a civil value has both a region `timeAbbrev` and a `utcOffset` that is valid for its local time, the offset selects the occurrence in a DST overlap (`which` is used only without such an offset)](https://github.com/ballerina-platform/ballerina-library/issues/9873)
+- [[#9875] `time:civilFromString` now always returns `utcOffset`, including `{hours: 0, minutes: 0}` for a `Z` timestamp with or without seconds or a fraction (previously omitted for `...T10:15Z` and `...T10:15:30.52Z`)](https://github.com/ballerina-platform/ballerina-library/issues/9875)
+
+### Fixed
+
+- [[#9860] Fix `time:getZone` and `new time:TimeZone(id)` panicking on an invalid zone ID](https://github.com/ballerina-platform/ballerina-library/issues/9860)
+- [[#9869] Fix `time:Zone.utcFromCivil` panicking on an invalid `timeAbbrev` or date](https://github.com/ballerina-platform/ballerina-library/issues/9869)
+- [[#9870] Fix `time:dateValidate` panicking when a date field is outside the 32-bit integer range](https://github.com/ballerina-platform/ballerina-library/issues/9870)
+- [[#9871] Fix time APIs silently truncating out-of-range civil and duration fields, and rejecting seconds that round up to the next second](https://github.com/ballerina-platform/ballerina-library/issues/9871)
+- [[#9872] Fix `time:Utc` values with large seconds or out-of-range fractions panicking or producing wrong results](https://github.com/ballerina-platform/ballerina-library/issues/9872)
+- [[#9873] Fix `time:Zone.utcToCivil` results resolving to the wrong instant during a DST fall-back overlap. `time:utcFromCivil` and `time:civilToEmailString` with `PREFER_ZONE_OFFSET` still require `utcOffset`, which `Zone.utcToCivil` results do not carry](https://github.com/ballerina-platform/ballerina-library/issues/9873)
+- [[#9874] Make `time:Zone.utcFromCivil` use the zone itself when the civil value has no `timeAbbrev`](https://github.com/ballerina-platform/ballerina-library/issues/9874)
+- [[#9875] Fix `time:civilFromString` dropping seconds for lowercase input and setting `utcOffset` inconsistently for `Z`](https://github.com/ballerina-platform/ballerina-library/issues/9875)
+- [[#9876] Fix `time:civilFromEmailString` rejecting valid RFC 5322 date-times, including `utcToEmailString` output, and `time:civilToEmailString` using the JVM default locale for day and month names](https://github.com/ballerina-platform/ballerina-library/issues/9876)
+- [[#9881] Fix `time:civilAddDuration` and `time:Zone.civilAddDuration` ignoring `Duration.weeks`](https://github.com/ballerina-platform/ballerina-library/issues/9881)
+- [[#9956] Fix concurrent first calls to `time:utcNow()` intermittently failing with `InvalidUpdate` or `TypeCastError`](https://github.com/ballerina-platform/ballerina-library/issues/9956)
+
 ## [2.8.4] - 2026-10-16
 
 ### Changed
