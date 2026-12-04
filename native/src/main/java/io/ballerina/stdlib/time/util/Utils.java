@@ -110,9 +110,9 @@ public class Utils {
                                                                   BString zoneAbbr, String zoneHandling) {
 
         ZoneId zoneId;
-        BigDecimal wholeSecond = second.decimalValue().setScale(0, RoundingMode.FLOOR);
-        int intNanoSecond = second.decimalValue().subtract(wholeSecond).multiply(Constants.ANALOG_GIGA)
-                .setScale(0, RoundingMode.HALF_UP).intValue();
+        BigDecimal roundedSecond = second.decimalValue().setScale(9, RoundingMode.HALF_UP);
+        BigDecimal wholeSecond = roundedSecond.setScale(0, RoundingMode.FLOOR);
+        int intNanoSecond = roundedSecond.subtract(wholeSecond).multiply(Constants.ANALOG_GIGA).intValueExact();
         if (Constants.HeaderZoneHandling.PREFER_ZONE_OFFSET.toString().equals(zoneHandling)) {
             BigDecimal wholeZoneSecond = zoneSecond.decimalValue().setScale(0, RoundingMode.HALF_UP);
             zoneId = ZoneId.of(ZoneOffset.ofHoursMinutesSeconds(toZoneOffsetField(zoneHour, "hours"),

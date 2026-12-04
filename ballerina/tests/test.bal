@@ -1155,3 +1155,18 @@ isolated function testCivilAddDurationWithOutOfRangeTimeTotal() returns Error? {
     }
     test:assertEquals(result.message(), "Duration is out of range");
 }
+
+@test:Config {
+    dataProvider: dataProviderSecondsRoundedToNanos
+}
+isolated function testCivilSecondsRoundToNanos(Civil civil, string expected) returns Error? {
+    test:assertEquals(check civilToString(civil), expected);
+}
+
+isolated function dataProviderSecondsRoundedToNanos() returns [Civil, string][] {
+    return [
+        [{year: 2025, month: 1, day: 1, hour: 0, minute: 0, second: 10.9999999996, utcOffset: {hours: 0}}, "2025-01-01T00:00:11Z"],
+        [{year: 2025, month: 1, day: 1, hour: 0, minute: 0, second: 10.9999999994, utcOffset: {hours: 0}}, "2025-01-01T00:00:10.999999999Z"],
+        [{year: 2025, month: 1, day: 1, hour: 0, minute: 0, second: 10.9999999996, timeAbbrev: "Asia/Colombo"}, "2025-01-01T00:00:11+05:30[Asia/Colombo]"]
+    ];
+}
